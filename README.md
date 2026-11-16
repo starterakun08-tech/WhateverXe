@@ -3,16 +3,18 @@
 [日本語](README_ja.md)
 
 > [!NOTE]
-> ### 🛡️ Tiger Lake 96-EU WebRTC & Video Context Teardown Fix (Issue #62)
-> This fork includes the **post-sync drain barrier patch** (`kern_tgl_context_teardown`) to resolve repeated GPU reset / freeze loops when closing video streams or terminating WindowServer (`MI_FLUSH_DW` / `PIPE_CONTROL` in-flight stamp write faults) on macOS Tahoe 26.7.2.
+> ### 🛡️ Tiger Lake 96-EU WebRTC, Video Context Teardown & GPUBundle Fixes (Issue #62)
+> This fork includes:
+> 1. **Post-sync drain barrier patch** (`kern_tgl_context_teardown`): Resolves repeated GPU reset / freeze loops when closing video streams or terminating WindowServer (`MI_FLUSH_DW` / `PIPE_CONTROL` in-flight stamp write faults) on macOS Tahoe 26.7.2.
+> 2. **Tiger Lake GPUBundles Companion Patcher** (`tools/patch_tgl_bundles.py`): Resolves user-space driver NULL-dereferences in `AppleIntelTGLGraphicsVADriver` (`mediaanalysisd` & `VideoConversionService` crashes) and teardown `SIGTRAP` aborts in `AppleIntelTGLGraphicsMTLDriver` preventing WindowServer GPU ring deadlocks.
 >
 > - **Verified Bare-Metal Hardware:** Dell Latitude 5520 (Intel Core i7-1185G7, Intel Iris Xe Graphics `8086:9a49`, 96 EUs) running macOS Tahoe 26.7.2.
-> - **Fixed Scenarios:** Chrome, TikTok, WhatsApp video calls, Safari, and `sudo killall -9 WindowServer` teardown recovery without GPU hangs.
+> - **Fixed Scenarios:** Chrome, TikTok, WhatsApp video calls, Safari, Electron/Metal app closing, and `sudo killall -9 WindowServer` teardown recovery without GPU hangs.
 > - **Test Coverage:** 208 unit tests pass cleanly (`tests/tgl_context_teardown.cpp`).
 > - **Upstream Tracking:** [b00t0x/WhateverXe#62](https://github.com/b00t0x/WhateverXe/issues/62).
 >
 > **Available Branches:**
-> - `main`: Rebased against upstream WhateverXe v0.8.2 emergency release.
+> - `main`: Rebased against upstream WhateverXe v0.8.2 emergency release + GPUBundle patcher tool.
 > - `fix-context-teardown-hang`: Based on WhateverXe v0.8.0 release (100% bare-metal verified).
 
 WhateverXe is a Lilu plugin, derived from WhateverGreen, that adapts Apple graphics drivers for selected Intel Xe-LP integrated GPUs.
@@ -97,6 +99,28 @@ These settings are unnecessary at 96MB and do not increase firmware-allocated me
 - GPU selection is automatic; a `device-id` override is normally unnecessary.
 - Alder Lake-N / Twin Lake and Alder Lake-H/P/U / Raptor Lake-H/P/U select tiling automatically. Do not use `-yTileDisable`; `AAPL,GfxYTile` is unnecessary.
 
+## Tiger Lake Xe-LP GPUBundle Stability Fixes (`tools/patch_tgl_bundles.py`)
+
+For users on Tiger Lake experiencing background crashes in `mediaanalysisd`, `VideoConversionService`, or system freezes when closing Electron/Metal applications:
+
+1. **`AppleIntelTGLGraphicsVADriver`**:
+   - **Fix 1 (`0x126520`)**: Fixes NULL pointer dereference (`KERN_INVALID_ADDRESS at 0x48`) in `AVFPixelProcess_TransferImageSync`.
+   - **Fix 2 (`0x12d312`)**: Reorders NULL pointer check before dereference (`KERN_INVALID_ADDRESS at 0x0`) in `VideoConversionService`.
+2. **`AppleIntelTGLGraphicsMTLDriver`**:
+   - **Encoder Teardown Trap Elimination (`0x7f429`, `0x7f4b6`, `0x7f540`)**: NOPs `_MTLReportFailure` -> `__builtin_trap()` assertion aborts when overlapping encoders close, preventing GPU ring-buffer lockups and subsequent WindowServer turnstile freezes.
+
+### Running the automated patcher
+
+```sh
+# Run the patcher script (creates signed binaries in /tmp/tgl_patched_bundles)
+python3 tools/patch_tgl_bundles.py
+
+# Install to system GPUBundles
+sudo cp /tmp/tgl_patched_bundles/AppleIntelTGLGraphicsVADriver /Library/GPUBundles/AppleIntelTGLGraphicsVADriver.bundle/Contents/MacOS/
+sudo cp /tmp/tgl_patched_bundles/AppleIntelTGLGraphicsMTLDriver /Library/GPUBundles/AppleIntelTGLGraphicsMTLDriver.bundle/Contents/MacOS/
+sudo update_dyld_shared_cache -force
+```
+
 ## Tested features and known issues
 
 The common regression checks cover Metal, OpenGL, OpenCL, hardware H.264 encode/decode and HEVC decode. The table summarizes OS coverage and configuration-specific display features.
@@ -118,7 +142,7 @@ System sleep/wake support is **experimental**. Tested configurations are MiniBoo
 ### Known issues and limits
 
 - DisplayPort reconnection can cause black screens or freezes. Tiger Lake USB-C reconnection is also unreliable; Alder Lake-S DP output/reconnection can be slow.
-- Some image-conversion operations can crash applications.
+- Some image-conversion operations can crash applications (Resolved via Tiger Lake VADriver NULL-dereference patch in `tools/patch_tgl_bundles.py`).
 - Safari video may occasionally drop frames. FairPlay-protected playback is unsupported.
 - Up to three displays are supported. Resolutions beyond the tested configurations remain unverified.
 - Some connector layouts and backlight methods, MST and Thunderbolt-managed outputs are unsupported.

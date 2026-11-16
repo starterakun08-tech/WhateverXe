@@ -1,5 +1,7 @@
 build/
 Lilu.kext
+Lilu.kext.dSYM/
+*.dSYM/
 MacKernelSDK
 __pycache__/
 .DS_Store

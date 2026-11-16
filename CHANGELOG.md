@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.2-tgl-fix
+
+### Added
+
+- Automated Tiger Lake Xe-LP GPUBundle companion patcher (`tools/patch_tgl_bundles.py`).
+  - `AppleIntelTGLGraphicsVADriver`: NULL-dereference checks at `0x126520` (fixes `mediaanalysisd` SIGSEGV at 0x48) and `0x12d312` (fixes `VideoConversionService` SIGSEGV at 0x0).
+  - `AppleIntelTGLGraphicsMTLDriver`: NOP'd `_MTLReportFailure` trap branches on encoder teardown at `0x7f429`, `0x7f4b6`, and `0x7f540`, preventing WindowServer GPU ring-buffer turnstile freezes on app teardown.
+- Verified bare-metal stability on Dell Latitude 5520 (Intel Core i7-1185G7, 96 EUs) running macOS Tahoe 26.7.2.
+
 ## 0.8.1
 
 Update WhateverXe and [WhateverXe Graphics](https://github.com/b00t0x/WhateverXe-Graphics/releases) together.
