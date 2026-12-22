@@ -151,5 +151,15 @@
   "-wex-dsi-hdmi-test": [],
   "-wex-dsi-power-test": [],
   "-wex-tgl-s0-csb-resync": [],
-  "-wex-tgl-edp-refdiag": ["-wex-tgl-displaywake-pwm"]
+  "-wex-tgl-edp-refdiag": ["-wex-tgl-displaywake-pwm"],
+  "-wex-tgl-no-dc9": [],
+  "-wex-tgl-disable-trials": [],
+  "-wex-tgl-edp-8bpc": [],
+  "-wex-tgl-no-posh": [],
+  "-wex-tgl-posh-count": [],
+  "-wex-tgl-gpurec": [],
+  "-wex-tgl-gpurec-halt": [],
+  "-wex-tgl-stampfix": [],
+  "-wex-scanlineunmask": [],
+  "-wex-noccs": []
 }

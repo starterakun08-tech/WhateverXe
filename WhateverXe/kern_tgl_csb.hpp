@@ -180,7 +180,11 @@ enum class Kind : uint8_t {
 	Invalid, IdleToActive, PreemptToIdle, IdlePreempt,
 	NewQueueComplete, NewQueueWait, NewQueuePreempt, LiteRestore,
 	ElementComplete, ElementWait,
-	ActiveToIdleComplete, ActiveToIdleWait, ActiveToIdlePreempt
+	ActiveToIdleComplete, ActiveToIdleWait, ActiveToIdlePreempt,
+	// Appended (keeps recorded kind numbers): element 0 completed and element 1
+	// of the SAME context identity (ID and counter) is now running. Apple's TGL
+	// scheduler can load two work items of one context into both ports.
+	ElementCompleteSameContext
 };
 
 struct Event {
@@ -227,6 +231,10 @@ inline Event classify(uint64_t raw) {
 		} else if (!(event.away == event.to)) {
 			if (!event.detail) event.kind = Kind::ElementComplete;
 			else if (event.detail <= 4) event.kind = Kind::ElementWait;
+		} else if (!event.detail) {
+			// Same identity, no new queue, complete. Waits (detail 1-4) with
+			// equal identities stay Invalid: no evidence for them.
+			event.kind = Kind::ElementCompleteSameContext;
 		}
 	}
 	return event;
@@ -253,6 +261,10 @@ inline LegacyEntry legacyEntry(const Event &event) {
 	if (event.detail == 4) flags |= 0x80;
 	if (awayValid && sameSubmission) flags |= 0x8000;
 	flags |= (lo & 4) << 9;
+	// Same-context element complete: present it to the donor like an ordinary
+	// element complete (0x10 complete | 0x4 element switch), never 0x8000.
+	if (event.kind == Kind::ElementCompleteSameContext)
+		flags = 0x14 | ((lo & 4) << 9);
 	const uint32_t identity = ((lo & 0xF8) << 26) | ((lo << 10) & 0x3F0000)
 		| ((hi >> 3) & 0x1F800000) | ((hi >> 10) & 0xFFE0) | ((hi >> 12) & 7);
 	return {flags, identity};
@@ -277,7 +289,8 @@ inline Handler handlerFor(const Event &event) {
 		case Kind::IdleToActive: return Handler::IdleToActive;
 		case Kind::NewQueueComplete: case Kind::NewQueueWait:
 		case Kind::NewQueuePreempt: case Kind::LiteRestore: return Handler::NewQueue;
-		case Kind::ElementComplete: return Handler::ElementSwitch;
+		case Kind::ElementComplete:
+		case Kind::ElementCompleteSameContext: return Handler::ElementSwitch;
 		case Kind::ElementWait: return nativeSemaphoreWait(event)
 			? Handler::ElementSwitch : Handler::IncompleteElementSwitch;
 		case Kind::ActiveToIdleComplete: return Handler::ActiveToIdle;

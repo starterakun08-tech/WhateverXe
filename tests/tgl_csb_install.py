@@ -80,6 +80,7 @@ bool checkKernelArgument(const char *) {return s0Requested;}
 bool xelpForceWakeIRQSerialize(void *,void *,OSSerializer *) {return true;}
 bool tglCSBSerialize(void *,void *,OSSerializer *) {return true;}
 bool tglCSBModeSerialize(void *,void *,OSSerializer *) {return true;}
+bool tglCSBSameCtxSerialize(void *,void *,OSSerializer *) {return true;}
 bool tglS0WakeTraceSerialize(void *,void *,OSSerializer *) {return true;}
 void xelpRegularForceWakeProtected(void *,bool,unsigned) {}
 void tglS0WrapBridgeSystemWillSleep(void *) {}

@@ -81,6 +81,10 @@ These settings are unnecessary at 96MB and do not increase firmware-allocated me
 ### Other settings
 
 - On a Tiger Lake laptop whose internal eDP panel goes dark as macOS takes over from the boot screen, try `-wex-tgl-edp-keep`. It can keep the working firmware display mode at startup, including its lower color depth. Remove the argument to let macOS select the depth normally.
+- **Fork S0ix & Stage 3 TGL Stability Flags (optional, Dell Latitude 5520 verified)**:
+  - `-wex-tgl-s0-csb-resync`: preserve retained CSB state across S0ix Deep Idle wake.
+  - `-wex-tgl-edp-8bpc` / `-wex-tgl-no-dc9`: stabilize 8-bpc eDP panel wake & DC state transitions.
+  - `-wex-tgl-no-posh -wex-noccs -wex-scanlineunmask -wex-tgl-gpurec -wex-tgl-stampfix`: disable unstable POSH/CCS paths, keep scanline unmask active, harden GPU reset recovery, and restore wiped Gen12 L3/MCR/Render/GSYNC registers (`TGLResetState`) after `.gpuRestart`.
 - Add `SSDT-PNLF` for internal-display brightness control.
 - GPU selection is automatic; a `device-id` override is normally unnecessary.
 - Alder Lake-N / Twin Lake and Alder Lake-H/P/U / Raptor Lake-H/P/U select tiling automatically. Do not use `-yTileDisable`; `AAPL,GfxYTile` is unnecessary.

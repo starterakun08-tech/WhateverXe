@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.6-tahap3 (Fork Combined Build)
+
+Combines upstream `0.8.6`, `labrouss` S0ix Deep Idle CSB resync, Dell Latitude 5520 Stage 1–3 Tiger Lake GPU anti-hang/recovery mitigations, and fork bundle tooling (`tools/patch_tgl_bundles.py`).
+
+### Added & Merged
+
+- **S0ix Deep Idle CSB Resync (`labrouss`)**: `-wex-tgl-s0-csb-resync`, retained CSB diagnostics (`-wex-tgl-edp-refdiag`), and `TGLCSB12SameCtxSwitch` same-context element switch handling.
+- **Stage 1–3 Tiger Lake GPU Anti-Hang & Recovery**:
+  - `-wex-tgl-no-posh` (`kern_tgl_noposh.hpp`): suppresses buggy POSH handoff paths while publishing live `TGLNoPOSHLive` counters.
+  - `-wex-noccs` (`WhateverXeNoCCS`): disables unstable Tiger Lake compute ring (CCS) while retaining render recovery.
+  - `-wex-scanlineunmask` (`kern_tgl_scanline.hpp`): keeps scanline unmasked across accelerator wake/sleep pauses (`WEXScanlineUnmask`).
+  - `-wex-tgl-gpurec` & `-wex-tgl-stampfix` (`kern_tgl_gpurec.hpp`): hardens Tiger Lake GPU hang recovery and post-reset stamp cleanup.
+  - `TGLResetState` (`kern_tgl_reset_state.hpp`): saves/restores wiped Gen12 L3, MCR, Render, and GSYNC registers automatically after `GRDOM_RENDER` `.gpuRestart` resets (`TGLResetStateLive`).
+  - Internal panel & DVMT helpers: `-wex-tgl-edp-8bpc`, `-wex-tgl-no-dc9`, `installTGLEDPRecovery`, and `TGLHardwareDVMTMB` hardware readout.
+- **Fork Tooling**: preserves `tools/patch_tgl_bundles.py` from `starterakun08-tech/WhateverXe`.
+
 ## 0.8.6
 
 Use with WhateverXe Graphics 0.4.5.
